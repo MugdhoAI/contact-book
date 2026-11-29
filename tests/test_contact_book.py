@@ -255,6 +255,43 @@ def test_load_reports_malformed_entries_with_a_clear_error(tmp_path):
         service.list_contacts()
 
 
+def test_storage_load_returns_empty_list_when_file_is_missing(tmp_path):
+    storage = ContactStorage(tmp_path / "missing.json")
+
+    assert storage.load() == []
+
+
+def test_storage_save_round_trips_and_leaves_no_temp_file(tmp_path):
+    path = tmp_path / "contacts.json"
+    storage = ContactStorage(path)
+    contacts = [Contact(1, "Alice", "01700000000", "alice@example.com"), Contact(2, "Bob")]
+
+    storage.save(contacts)
+
+    assert storage.load() == contacts
+    assert not (tmp_path / "contacts.json.tmp").exists()
+
+
+def test_storage_creates_parent_directories_on_save(tmp_path):
+    path = tmp_path / "nested" / "deep" / "contacts.json"
+    storage = ContactStorage(path)
+
+    storage.save([Contact(1, "Alice")])
+
+    assert storage.load() == [Contact(1, "Alice")]
+
+
+def test_storage_uses_data_file_environment_variable(tmp_path, monkeypatch):
+    path = tmp_path / "from-env.json"
+    monkeypatch.setenv("CONTACT_BOOK_DATA_FILE", str(path))
+
+    storage = ContactStorage()
+    storage.save([Contact(1, "Alice")])
+
+    assert path.exists()
+    assert ContactStorage(path).load() == [Contact(1, "Alice")]
+
+
 def test_load_rejects_duplicate_contact_ids(tmp_path):
     path = tmp_path / "contacts.json"
     path.write_text(
