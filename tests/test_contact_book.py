@@ -182,6 +182,16 @@ def test_add_rejects_invalid_phone(tmp_path):
     assert service.list_contacts() == []
 
 
+def test_add_rejects_phone_with_plus_sign_after_the_first_character(tmp_path):
+    service = make_service(tmp_path)
+
+    for invalid in ("880+1700000000", "++8801700000000", "(+880) 1700000000"):
+        with pytest.raises(ValueError, match="Invalid phone number"):
+            service.add_contact("Alice", phone=invalid)
+
+    assert service.list_contacts() == []
+
+
 def test_add_allows_common_phone_formats(tmp_path):
     service = make_service(tmp_path)
 
