@@ -104,6 +104,15 @@ class ContactService:
                 matches.append(contact)
         return matches
 
+    def find_duplicate_phones(self) -> list[list[Contact]]:
+        """Group contacts that share the same phone digits, ignoring separators."""
+        groups: dict[str, list[Contact]] = {}
+        for contact in self.list_contacts():
+            digits = "".join(character for character in contact.phone if character.isdigit())
+            if digits:
+                groups.setdefault(digits, []).append(contact)
+        return [group for group in groups.values() if len(group) > 1]
+
     def update_contact(
         self,
         contact_id: int,

@@ -36,6 +36,8 @@ def build_parser() -> argparse.ArgumentParser:
     update.add_argument("--phone")
     update.add_argument("--email")
 
+    subparsers.add_parser("duplicates", help="Show contacts that share a phone number")
+
     delete = subparsers.add_parser("delete", help="Delete a contact")
     delete.add_argument("id", type=int)
 
@@ -125,6 +127,14 @@ def main() -> int:
                 raise ValueError("Provide at least one field to update.")
             contact = service.update_contact(args.id, args.name, args.phone, args.email)
             print(f"Updated contact {contact.id}: {contact.name}")
+        elif args.command == "duplicates":
+            groups = service.find_duplicate_phones()
+            if not groups:
+                print("No duplicate contacts found.")
+            else:
+                for group in groups:
+                    for contact in group:
+                        print(format_contact(contact))
         elif args.command == "delete":
             service.delete_contact(args.id)
             print(f"Deleted contact {args.id}.")

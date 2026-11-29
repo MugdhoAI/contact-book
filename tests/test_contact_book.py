@@ -57,6 +57,38 @@ def test_search_collapses_repeated_whitespace_in_query(tmp_path):
     assert service.search_contacts("Bob   Smith") == []
 
 
+def test_find_duplicate_phones_groups_by_digits(tmp_path):
+    service = make_service(tmp_path)
+    service.add_contact("Alice Smith", "01700 000000", "alice@example.com")
+    service.add_contact("Alice S", "01700-000000")
+    service.add_contact("Bob Jones", "01899999999", "bob@example.com")
+    service.add_contact("Cid Ray")
+
+    groups = service.find_duplicate_phones()
+
+    assert [[contact.name for contact in group] for group in groups] == [["Alice S", "Alice Smith"]]
+
+
+def test_cli_duplicates_reports_groups_and_empty_state(tmp_path, monkeypatch, capsys):
+    data_file = tmp_path / "cli-contacts.json"
+    service = ContactService(ContactStorage(data_file))
+    service.add_contact("Alice Smith", "01700000000", "alice@example.com")
+    service.add_contact("Bob Jones", "01899999999", "bob@example.com")
+
+    monkeypatch.setattr("sys.argv", ["contact", "--file", str(data_file), "duplicates"])
+    assert main() == 0
+    assert "No duplicate contacts found." in capsys.readouterr().out
+
+    service.add_contact("Alice S", "01700 000000")
+
+    monkeypatch.setattr("sys.argv", ["contact", "--file", str(data_file), "duplicates"])
+    assert main() == 0
+    output = capsys.readouterr().out
+    assert "Alice Smith" in output
+    assert "Alice S" in output
+    assert "Bob Jones" not in output
+
+
 def test_update_contact(tmp_path):
     service = make_service(tmp_path)
     service.add_contact("Alice", "01700000000", "alice@example.com")
