@@ -404,6 +404,29 @@ def test_csv_import_rejects_duplicate_emails(tmp_path, monkeypatch, capsys):
     assert service.get_contact(1).email == "alice@example.com"
 
 
+def test_cli_import_missing_file_is_rejected(tmp_path, monkeypatch):
+    data_file = tmp_path / "cli-contacts.json"
+
+    monkeypatch.setattr("sys.argv", ["contact", "--file", str(data_file), "import", str(tmp_path / "missing.csv")])
+    with pytest.raises(SystemExit) as exc_info:
+        main()
+    assert exc_info.value.code == 2
+
+
+def test_cli_export_into_missing_directory_is_rejected(tmp_path, monkeypatch):
+    data_file = tmp_path / "cli-contacts.json"
+    service = ContactService(ContactStorage(data_file))
+    service.add_contact("Alice")
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["contact", "--file", str(data_file), "export", str(tmp_path / "missing" / "out.csv")],
+    )
+    with pytest.raises(SystemExit) as exc_info:
+        main()
+    assert exc_info.value.code == 2
+
+
 def test_export_contacts_csv_returns_count(tmp_path):
     contacts = [Contact(1, "Alice", "01700000000", "alice@example.com")]
     export_file = tmp_path / "out.csv"
