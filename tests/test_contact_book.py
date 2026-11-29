@@ -399,6 +399,22 @@ def test_cli_update_search_show_and_delete(tmp_path, monkeypatch, capsys):
     assert service.list_contacts()[0].name == "Alice Smith"
 
 
+def test_cli_search_reports_how_many_contacts_matched(tmp_path, monkeypatch, capsys):
+    data_file = tmp_path / "cli-contacts.json"
+    service = ContactService(ContactStorage(data_file))
+    service.add_contact("Alice Smith", "01700000000", "alice@example.com")
+    service.add_contact("Alicia Keys", "01800000000", "alicia@example.com")
+    service.add_contact("Bob Jones", "01900000000", "bob@example.com")
+
+    monkeypatch.setattr("sys.argv", ["contact", "--file", str(data_file), "search", "alic"])
+    assert main() == 0
+    assert "2 contacts found." in capsys.readouterr().out
+
+    monkeypatch.setattr("sys.argv", ["contact", "--file", str(data_file), "search", "bob"])
+    assert main() == 0
+    assert "1 contact found." in capsys.readouterr().out
+
+
 def test_cli_update_without_fields_is_rejected(tmp_path, monkeypatch):
     data_file = tmp_path / "cli-contacts.json"
     service = ContactService(ContactStorage(data_file))

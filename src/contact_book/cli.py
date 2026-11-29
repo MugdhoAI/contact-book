@@ -120,6 +120,8 @@ def main() -> int:
             else:
                 for contact in contacts:
                     print(format_contact(contact))
+                noun = "contact" if len(contacts) == 1 else "contacts"
+                print(f"{len(contacts)} {noun} found.")
         elif args.command == "show":
             print(format_contact(service.get_contact(args.id)))
         elif args.command == "update":
