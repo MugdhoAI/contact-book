@@ -23,6 +23,8 @@ def _validate_email(email: str) -> None:
     local, domain = email.split("@")
     if not local or not domain:
         raise ValueError("Invalid email address.")
+    if local.startswith(".") or local.endswith(".") or ".." in local:
+        raise ValueError("Invalid email address.")
     if "." not in domain or domain.startswith(".") or domain.endswith(".") or ".." in domain:
         raise ValueError("Invalid email address.")
 

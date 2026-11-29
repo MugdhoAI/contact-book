@@ -104,6 +104,17 @@ def test_add_rejects_invalid_email(tmp_path):
     assert service.list_contacts() == []
 
 
+def test_add_rejects_email_with_misplaced_dots_in_local_part(tmp_path):
+    service = make_service(tmp_path)
+
+    for invalid in (".alice@example.com", "alice.@example.com", "alice..smith@example.com"):
+        with pytest.raises(ValueError, match="Invalid email address"):
+            service.add_contact("Alice", email=invalid)
+
+    assert service.list_contacts() == []
+    assert service.add_contact("Alice", email="alice.smith@example.com").email == "alice.smith@example.com"
+
+
 def test_add_allows_empty_and_valid_email(tmp_path):
     service = make_service(tmp_path)
 
