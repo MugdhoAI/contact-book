@@ -223,6 +223,18 @@ def test_load_reports_malformed_entries_with_a_clear_error(tmp_path):
         service.list_contacts()
 
 
+def test_load_rejects_duplicate_contact_ids(tmp_path):
+    path = tmp_path / "contacts.json"
+    path.write_text(
+        '[{"id": 1, "name": "Alice"}, {"id": 1, "name": "Alicia"}]',
+        encoding="utf-8",
+    )
+    service = ContactService(ContactStorage(path))
+
+    with pytest.raises(ValueError, match="duplicate contact ids"):
+        service.list_contacts()
+
+
 def test_cli_count_reports_number_of_contacts(tmp_path, monkeypatch, capsys):
     data_file = tmp_path / "cli-contacts.json"
     service = ContactService(ContactStorage(data_file))
