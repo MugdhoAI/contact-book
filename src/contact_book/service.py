@@ -84,7 +84,7 @@ class ContactService:
         raise ValueError(f"Contact {contact_id} not found.")
 
     def search_contacts(self, query: str) -> list[Contact]:
-        query = query.strip().lower()
+        query = _normalize_name(query).lower()
         if not query:
             return []
         query_digits = "".join(character for character in query if character.isdigit())
