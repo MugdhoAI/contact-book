@@ -520,3 +520,22 @@ def test_email_is_stored_in_lowercase(tmp_path):
     assert updated.email == "alice@example.com"
 
     assert len(service.search_contacts("ALICE@EXAMPLE.COM")) == 1
+
+
+def test_load_rejects_entries_with_wrong_field_types(tmp_path):
+    path = tmp_path / "contacts.json"
+    service = ContactService(ContactStorage(path))
+    bad_entries = [
+        '[{"id": true, "name": "Alice"}]',
+        '[{"id": 1.5, "name": "Alice"}]',
+        '[{"id": 0, "name": "Alice"}]',
+        '[{"id": -2, "name": "Alice"}]',
+        '[{"id": 1, "name": 42}]',
+        '[{"id": 1, "name": "  "}]',
+        '[{"id": 1, "name": "Alice", "phone": ["01700000000"]}]',
+        '[{"id": 1, "name": "Alice", "email": null}]',
+    ]
+    for entry in bad_entries:
+        path.write_text(entry, encoding="utf-8")
+        with pytest.raises(ValueError, match="invalid entry"):
+            service.list_contacts()
