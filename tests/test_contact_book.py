@@ -721,3 +721,27 @@ def test_load_allows_contacts_without_email(tmp_path):
         encoding="utf-8",
     )
     assert [c.name for c in ContactStorage(data_file).load()] == ["Alice", "Bob"]
+
+
+def test_cli_list_limit_shows_first_contacts_and_total(tmp_path, monkeypatch, capsys):
+    data_file = tmp_path / "cli-contacts.json"
+    service = ContactService(ContactStorage(data_file))
+    for name in ("Alice", "Bob", "Carol"):
+        service.add_contact(name)
+    monkeypatch.setattr(
+        "sys.argv", ["contact", "--file", str(data_file), "list", "--limit", "2"]
+    )
+    assert main() == 0
+    output = capsys.readouterr().out
+    assert "Alice" in output and "Bob" in output and "Carol" not in output
+    assert "3 contacts stored." in output
+
+
+def test_cli_list_limit_must_be_positive(tmp_path, monkeypatch):
+    data_file = tmp_path / "cli-contacts.json"
+    ContactService(ContactStorage(data_file)).add_contact("Alice")
+    monkeypatch.setattr(
+        "sys.argv", ["contact", "--file", str(data_file), "list", "--limit", "0"]
+    )
+    with pytest.raises(SystemExit):
+        main()

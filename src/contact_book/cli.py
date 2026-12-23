@@ -25,6 +25,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--sort", choices=("name", "id"), default="name",
         help="Order contacts by name (default) or by id",
     )
+    list_parser.add_argument(
+        "--limit", type=int, default=None,
+        help="Show at most this many contacts",
+    )
 
     subparsers.add_parser("stats", help="Show contact counts by field")
 
@@ -156,13 +160,18 @@ def main() -> int:
             print(f"Added contact {contact.id}: {contact.name}")
         elif args.command == "list":
             contacts = service.list_contacts(sort=args.sort)
+            total = len(contacts)
+            if args.limit is not None:
+                if args.limit < 1:
+                    raise ValueError("Limit must be at least 1.")
+                contacts = contacts[: args.limit]
             if not contacts:
                 print("No contacts found.")
             else:
                 for contact in contacts:
                     print(format_contact(contact))
-                noun = "contact" if len(contacts) == 1 else "contacts"
-                print(f"{len(contacts)} {noun} stored.")
+                noun = "contact" if total == 1 else "contacts"
+                print(f"{total} {noun} stored.")
         elif args.command == "stats":
             counts = service.stats()
             noun = "contact" if counts["total"] == 1 else "contacts"
