@@ -539,3 +539,24 @@ def test_load_rejects_entries_with_wrong_field_types(tmp_path):
         path.write_text(entry, encoding="utf-8")
         with pytest.raises(ValueError, match="invalid entry"):
             service.list_contacts()
+
+
+def test_add_rejects_email_with_malformed_domain_labels(tmp_path):
+    service = make_service(tmp_path)
+    for email in (
+        "alice@-example.com",
+        "alice@example-.com",
+        "alice@exam_ple.com",
+        "alice@example.c",
+        "alice@example.123",
+        "alice@example.c0m",
+    ):
+        with pytest.raises(ValueError, match="Invalid email"):
+            service.add_contact("Alice", email=email)
+    assert service.list_contacts() == []
+
+
+def test_add_allows_hyphenated_domain_labels(tmp_path):
+    service = make_service(tmp_path)
+    created = service.add_contact("Alice", email="alice@my-mail.example-domain.com")
+    assert created.email == "alice@my-mail.example-domain.com"

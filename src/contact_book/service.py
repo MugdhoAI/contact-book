@@ -27,6 +27,14 @@ def _validate_email(email: str) -> None:
         raise ValueError("Invalid email address.")
     if "." not in domain or domain.startswith(".") or domain.endswith(".") or ".." in domain:
         raise ValueError("Invalid email address.")
+    labels = domain.split(".")
+    for label in labels:
+        if label.startswith("-") or label.endswith("-"):
+            raise ValueError("Invalid email address.")
+        if not all(character.isalnum() or character == "-" for character in label):
+            raise ValueError("Invalid email address.")
+    if len(labels[-1]) < 2 or not labels[-1].isalpha():
+        raise ValueError("Invalid email address.")
 
 
 def _validate_phone(phone: str) -> None:
