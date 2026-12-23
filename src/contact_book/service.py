@@ -82,8 +82,25 @@ class ContactService:
     def __init__(self, storage: ContactStorage) -> None:
         self.storage = storage
 
-    def list_contacts(self) -> list[Contact]:
-        return sorted(self.storage.load(), key=lambda contact: (contact.name.lower(), contact.id))
+    def list_contacts(self, sort: str = "name") -> list[Contact]:
+        contacts = self.storage.load()
+        if sort == "id":
+            return sorted(contacts, key=lambda contact: contact.id)
+        if sort != "name":
+            raise ValueError("Sort must be 'name' or 'id'.")
+        return sorted(contacts, key=lambda contact: (contact.name.lower(), contact.id))
+
+    def stats(self) -> dict[str, int]:
+        """Count contacts by which optional fields they carry."""
+        contacts = self.storage.load()
+        return {
+            "total": len(contacts),
+            "with_phone": sum(1 for contact in contacts if contact.phone),
+            "with_email": sum(1 for contact in contacts if contact.email),
+            "with_neither": sum(
+                1 for contact in contacts if not contact.phone and not contact.email
+            ),
+        }
 
     def add_contact(self, name: str, phone: str = "", email: str = "") -> Contact:
         name = _normalize_name(name)

@@ -620,3 +620,47 @@ def test_cli_export_vcard_reports_count(tmp_path, monkeypatch, capsys):
     assert main() == 0
     assert "Exported 1 contact to" in capsys.readouterr().out
     assert "FN:Alice" in export_file.read_text(encoding="utf-8")
+
+
+def test_list_contacts_can_sort_by_id(tmp_path):
+    service = make_service(tmp_path)
+    service.add_contact("Zara")
+    service.add_contact("Alice")
+
+    assert [c.name for c in service.list_contacts()] == ["Alice", "Zara"]
+    assert [c.name for c in service.list_contacts(sort="id")] == ["Zara", "Alice"]
+    with pytest.raises(ValueError, match="Sort must be"):
+        service.list_contacts(sort="email")
+
+
+def test_stats_counts_contacts_by_field(tmp_path):
+    service = make_service(tmp_path)
+    service.add_contact("Alice", "01700000000", "alice@example.com")
+    service.add_contact("Bob", "01800000000")
+    service.add_contact("Carol", email="carol@example.com")
+    service.add_contact("Dan")
+
+    assert service.stats() == {
+        "total": 4, "with_phone": 2, "with_email": 2, "with_neither": 1,
+    }
+
+
+def test_cli_list_sort_by_id_and_stats(tmp_path, monkeypatch, capsys):
+    data_file = tmp_path / "cli-contacts.json"
+    service = ContactService(ContactStorage(data_file))
+    service.add_contact("Zara", "01700000000")
+    service.add_contact("Alice")
+
+    monkeypatch.setattr(
+        "sys.argv", ["contact", "--file", str(data_file), "list", "--sort", "id"]
+    )
+    assert main() == 0
+    output = capsys.readouterr().out
+    assert output.index("Zara") < output.index("Alice")
+
+    monkeypatch.setattr("sys.argv", ["contact", "--file", str(data_file), "stats"])
+    assert main() == 0
+    output = capsys.readouterr().out
+    assert "2 contacts stored." in output
+    assert "1 with a phone number." in output
+    assert "1 with neither." in output

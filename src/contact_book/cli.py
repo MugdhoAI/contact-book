@@ -20,7 +20,13 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("--phone", default="")
     add.add_argument("--email", default="")
 
-    subparsers.add_parser("list", help="List all contacts")
+    list_parser = subparsers.add_parser("list", help="List all contacts")
+    list_parser.add_argument(
+        "--sort", choices=("name", "id"), default="name",
+        help="Order contacts by name (default) or by id",
+    )
+
+    subparsers.add_parser("stats", help="Show contact counts by field")
 
     subparsers.add_parser("count", help="Show how many contacts are stored")
 
@@ -132,7 +138,7 @@ def main() -> int:
             contact = service.add_contact(args.name, args.phone, args.email)
             print(f"Added contact {contact.id}: {contact.name}")
         elif args.command == "list":
-            contacts = service.list_contacts()
+            contacts = service.list_contacts(sort=args.sort)
             if not contacts:
                 print("No contacts found.")
             else:
@@ -140,6 +146,13 @@ def main() -> int:
                     print(format_contact(contact))
                 noun = "contact" if len(contacts) == 1 else "contacts"
                 print(f"{len(contacts)} {noun} stored.")
+        elif args.command == "stats":
+            counts = service.stats()
+            noun = "contact" if counts["total"] == 1 else "contacts"
+            print(f"{counts['total']} {noun} stored.")
+            print(f"{counts['with_phone']} with a phone number.")
+            print(f"{counts['with_email']} with an email address.")
+            print(f"{counts['with_neither']} with neither.")
         elif args.command == "count":
             total = len(service.list_contacts())
             noun = "contact" if total == 1 else "contacts"
