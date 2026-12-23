@@ -2,7 +2,12 @@ from pathlib import Path
 
 import pytest
 
-from contact_book.cli import export_contacts_csv, import_contacts_csv, main
+from contact_book.cli import (
+    export_contacts_csv,
+    export_contacts_vcard,
+    import_contacts_csv,
+    main,
+)
 from contact_book.models import Contact
 from contact_book.service import ContactService
 from contact_book.storage import ContactStorage
@@ -584,3 +589,34 @@ def test_search_matches_words_in_any_order(tmp_path):
     assert [c.name for c in service.search_contacts("smith alice")] == ["Alice Smith"]
     assert [c.name for c in service.search_contacts("alice 0171")] == ["Alice Smith"]
     assert service.search_contacts("alice jones") == []
+
+
+def test_export_contacts_vcard_writes_cards_and_escapes_values(tmp_path):
+    contacts = [
+        Contact(1, "Smith, Alice", "01700000000", "alice@example.com"),
+        Contact(2, "Bob"),
+    ]
+    export_file = tmp_path / "contacts.vcf"
+
+    assert export_contacts_vcard(contacts, export_file) == 2
+    text = export_file.read_text(encoding="utf-8")
+    assert text.count("BEGIN:VCARD") == 2
+    assert "FN:Smith\\, Alice" in text
+    assert "TEL;TYPE=CELL:01700000000" in text
+    assert "EMAIL:alice@example.com" in text
+    assert text.count("TEL") == 1
+
+
+def test_cli_export_vcard_reports_count(tmp_path, monkeypatch, capsys):
+    data_file = tmp_path / "cli-contacts.json"
+    export_file = tmp_path / "contacts.vcf"
+    service = ContactService(ContactStorage(data_file))
+    service.add_contact("Alice", "01700000000", "alice@example.com")
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["contact", "--file", str(data_file), "export-vcard", str(export_file)],
+    )
+    assert main() == 0
+    assert "Exported 1 contact to" in capsys.readouterr().out
+    assert "FN:Alice" in export_file.read_text(encoding="utf-8")

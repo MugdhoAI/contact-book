@@ -44,6 +44,11 @@ def build_parser() -> argparse.ArgumentParser:
     export = subparsers.add_parser("export", help="Export contacts to a CSV file")
     export.add_argument("path")
 
+    export_vcard = subparsers.add_parser(
+        "export-vcard", help="Export contacts to a vCard file"
+    )
+    export_vcard.add_argument("path")
+
     import_csv = subparsers.add_parser("import", help="Import contacts from a CSV file")
     import_csv.add_argument("path")
     return parser
@@ -56,6 +61,32 @@ def export_contacts_csv(contacts, path: Path) -> int:
         writer.writerow(["id", "name", "phone", "email"])
         for contact in contacts:
             writer.writerow([contact.id, contact.name, contact.phone, contact.email])
+    return len(contacts)
+
+
+def _escape_vcard_value(value: str) -> str:
+    return (
+        value.replace("\\", "\\\\")
+        .replace(",", "\\,")
+        .replace(";", "\\;")
+        .replace("\n", "\\n")
+    )
+
+
+def export_contacts_vcard(contacts, path: Path) -> int:
+    """Write contacts as vCard 3.0 cards, returning how many were written."""
+    lines = []
+    for contact in contacts:
+        lines.append("BEGIN:VCARD")
+        lines.append("VERSION:3.0")
+        lines.append(f"FN:{_escape_vcard_value(contact.name)}")
+        if contact.phone:
+            lines.append(f"TEL;TYPE=CELL:{_escape_vcard_value(contact.phone)}")
+        if contact.email:
+            lines.append(f"EMAIL:{_escape_vcard_value(contact.email)}")
+        lines.append("END:VCARD")
+    text = "\r\n".join(lines)
+    path.write_text(text + "\r\n" if text else "", encoding="utf-8", newline="")
     return len(contacts)
 
 
@@ -142,6 +173,10 @@ def main() -> int:
             print(f"Deleted contact {args.id}.")
         elif args.command == "export":
             total = export_contacts_csv(service.list_contacts(), Path(args.path))
+            noun = "contact" if total == 1 else "contacts"
+            print(f"Exported {total} {noun} to {args.path}.")
+        elif args.command == "export-vcard":
+            total = export_contacts_vcard(service.list_contacts(), Path(args.path))
             noun = "contact" if total == 1 else "contacts"
             print(f"Exported {total} {noun} to {args.path}.")
         elif args.command == "import":
