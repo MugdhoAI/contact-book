@@ -50,6 +50,18 @@ def _validate_phone(phone: str) -> None:
         raise ValueError("Invalid phone number.")
     if "+" in phone[1:]:
         raise ValueError("Invalid phone number.")
+    if phone[0] in "-)" or phone[-1] in "-(":
+        raise ValueError("Invalid phone number.")
+    depth = 0
+    for character in phone:
+        if character == "(":
+            depth += 1
+        elif character == ")":
+            depth -= 1
+            if depth < 0:
+                raise ValueError("Invalid phone number.")
+    if depth != 0:
+        raise ValueError("Invalid phone number.")
     digits = sum(1 for character in phone if character.isdigit())
     if digits < 7 or digits > 15:
         raise ValueError("Invalid phone number.")

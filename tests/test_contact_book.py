@@ -560,3 +560,17 @@ def test_add_allows_hyphenated_domain_labels(tmp_path):
     service = make_service(tmp_path)
     created = service.add_contact("Alice", email="alice@my-mail.example-domain.com")
     assert created.email == "alice@my-mail.example-domain.com"
+
+
+def test_add_rejects_phone_with_unbalanced_parentheses(tmp_path):
+    service = make_service(tmp_path)
+    for phone in ("(01700000000", "017)0000000(", "-01700000000", "01700000000-"):
+        with pytest.raises(ValueError, match="Invalid phone"):
+            service.add_contact("Alice", phone=phone)
+    assert service.list_contacts() == []
+
+
+def test_add_allows_balanced_parentheses_in_phone(tmp_path):
+    service = make_service(tmp_path)
+    created = service.add_contact("Alice", phone="+880 (1700) 000000")
+    assert created.phone == "+880 (1700) 000000"
