@@ -57,6 +57,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     import_csv = subparsers.add_parser("import", help="Import contacts from a CSV file")
     import_csv.add_argument("path")
+    import_csv.add_argument(
+        "--dry-run", action="store_true",
+        help="Report what would be imported without saving anything",
+    )
     return parser
 
 
@@ -96,7 +100,7 @@ def export_contacts_vcard(contacts, path: Path) -> int:
     return len(contacts)
 
 
-def import_contacts_csv(service, path: Path) -> tuple[int, int]:
+def import_contacts_csv(service, path: Path, dry_run: bool = False) -> tuple[int, int]:
     """Import contacts from a CSV file, returning (imported, rejected) counts.
 
     Each row is added through ContactService.add_contact, so imported rows
@@ -105,6 +109,19 @@ def import_contacts_csv(service, path: Path) -> tuple[int, int]:
     the remaining rows are still imported. The id column written by export
     is ignored: imported contacts get fresh ids from the add path.
     """
+    if dry_run:
+        # Replay the import against a throwaway copy of the stored
+        # contacts, so duplicate checks see the same state a real
+        # import would, without touching the real data file.
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            copy = ContactService(
+                ContactStorage(Path(directory) / "contacts.json")
+            )
+            copy.storage.save(service.list_contacts())
+            return import_contacts_csv(copy, path)
+
     imported = 0
     rejected = 0
     with path.open("r", encoding="utf-8", newline="") as handle:
@@ -193,9 +210,12 @@ def main() -> int:
             noun = "contact" if total == 1 else "contacts"
             print(f"Exported {total} {noun} to {args.path}.")
         elif args.command == "import":
-            imported, rejected = import_contacts_csv(service, Path(args.path))
+            imported, rejected = import_contacts_csv(
+                service, Path(args.path), dry_run=args.dry_run
+            )
             noun = "contact" if imported == 1 else "contacts"
-            print(f"Imported {imported} {noun} from {args.path}.")
+            verb = "Would import" if args.dry_run else "Imported"
+            print(f"{verb} {imported} {noun} from {args.path}.")
             if rejected:
                 row_noun = "row" if rejected == 1 else "rows"
                 print(f"Rejected {rejected} {row_noun}.")

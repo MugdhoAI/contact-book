@@ -664,3 +664,40 @@ def test_cli_list_sort_by_id_and_stats(tmp_path, monkeypatch, capsys):
     assert "2 contacts stored." in output
     assert "1 with a phone number." in output
     assert "1 with neither." in output
+
+
+def test_csv_import_dry_run_saves_nothing(tmp_path):
+    service = make_service(tmp_path)
+    service.add_contact("Alice", email="alice@example.com")
+    import_file = tmp_path / "import.csv"
+    import_file.write_text(
+        "id,name,phone,email\n"
+        "9,Bob,01800000000,bob@example.com\n"
+        "10,Alicia,01900000000,alice@example.com\n"
+        "11,Bad,123,bad@example.com\n",
+        encoding="utf-8",
+    )
+
+    assert import_contacts_csv(service, import_file, dry_run=True) == (1, 2)
+    assert [c.name for c in service.list_contacts()] == ["Alice"]
+
+    assert import_contacts_csv(service, import_file) == (1, 2)
+    assert [c.name for c in service.list_contacts()] == ["Alice", "Bob"]
+
+
+def test_cli_import_dry_run_reports_without_saving(tmp_path, monkeypatch, capsys):
+    data_file = tmp_path / "cli-contacts.json"
+    import_file = tmp_path / "import.csv"
+    import_file.write_text(
+        "id,name,phone,email\n1,Bob,01800000000,bob@example.com\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["contact", "--file", str(data_file), "import", str(import_file),
+         "--dry-run"],
+    )
+    assert main() == 0
+    assert "Would import 1 contact from" in capsys.readouterr().out
+    assert not data_file.exists()
