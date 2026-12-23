@@ -701,3 +701,23 @@ def test_cli_import_dry_run_reports_without_saving(tmp_path, monkeypatch, capsys
     assert main() == 0
     assert "Would import 1 contact from" in capsys.readouterr().out
     assert not data_file.exists()
+
+
+def test_load_rejects_duplicate_emails_ignoring_case(tmp_path):
+    data_file = tmp_path / "contacts.json"
+    data_file.write_text(
+        '[{"id": 1, "name": "Alice", "email": "alice@example.com"},'
+        ' {"id": 2, "name": "Alicia", "email": "ALICE@example.com"}]',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="duplicate contact emails"):
+        ContactStorage(data_file).load()
+
+
+def test_load_allows_contacts_without_email(tmp_path):
+    data_file = tmp_path / "contacts.json"
+    data_file.write_text(
+        '[{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]',
+        encoding="utf-8",
+    )
+    assert [c.name for c in ContactStorage(data_file).load()] == ["Alice", "Bob"]

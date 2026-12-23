@@ -37,6 +37,10 @@ class ContactStorage:
         if len(set(ids)) != len(ids):
             raise ValueError("Contact storage contains duplicate contact ids.")
 
+        emails = [contact.email.lower() for contact in contacts if contact.email]
+        if len(set(emails)) != len(emails):
+            raise ValueError("Contact storage contains duplicate contact emails.")
+
         return contacts
 
     def save(self, contacts: list[Contact]) -> None:
