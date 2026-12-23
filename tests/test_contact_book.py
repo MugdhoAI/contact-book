@@ -574,3 +574,13 @@ def test_add_allows_balanced_parentheses_in_phone(tmp_path):
     service = make_service(tmp_path)
     created = service.add_contact("Alice", phone="+880 (1700) 000000")
     assert created.phone == "+880 (1700) 000000"
+
+
+def test_search_matches_words_in_any_order(tmp_path):
+    service = make_service(tmp_path)
+    service.add_contact("Alice Smith", "01712345678", "alice@example.com")
+    service.add_contact("Bob Jones", "01899999999", "bob@example.com")
+
+    assert [c.name for c in service.search_contacts("smith alice")] == ["Alice Smith"]
+    assert [c.name for c in service.search_contacts("alice 0171")] == ["Alice Smith"]
+    assert service.search_contacts("alice jones") == []

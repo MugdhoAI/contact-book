@@ -108,19 +108,33 @@ class ContactService:
         raise ValueError(f"Contact {contact_id} not found.")
 
     def search_contacts(self, query: str) -> list[Contact]:
-        query = _normalize_name(query).lower()
-        if not query:
+        """Match contacts where every word of the query matches somewhere.
+
+        Each word may match the name, phone, or email, and a word holding
+        digits also matches against the phone digits alone, so word order
+        and phone separators do not matter.
+        """
+        tokens = _normalize_name(query).lower().split()
+        if not tokens:
             return []
-        query_digits = "".join(character for character in query if character.isdigit())
         matches = []
         for contact in self.list_contacts():
-            phone_digits = "".join(character for character in contact.phone if character.isdigit())
-            if (
-                query in contact.name.lower()
-                or query in contact.phone.lower()
-                or query in contact.email.lower()
-                or (query_digits and query_digits in phone_digits)
-            ):
+            phone_digits = "".join(
+                character for character in contact.phone if character.isdigit()
+            )
+
+            def token_matches(token: str) -> bool:
+                token_digits = "".join(
+                    character for character in token if character.isdigit()
+                )
+                return (
+                    token in contact.name.lower()
+                    or token in contact.phone.lower()
+                    or token in contact.email.lower()
+                    or bool(token_digits and token_digits in phone_digits)
+                )
+
+            if all(token_matches(token) for token in tokens):
                 matches.append(contact)
         return matches
 
