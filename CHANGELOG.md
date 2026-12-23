@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+- Add an `export-vcard` command that writes contacts as vCard 3.0 cards.
+- Add a `--dry-run` option to CSV import that reports counts without saving.
+- Add a `stats` command and a `--sort id` option for `list`.
+- Match every word of a search query in any order.
+- Validate email domain labels and the top level domain.
+- Reject phone numbers with unbalanced parentheses or a leading or trailing separator.
+- Reject storage entries whose fields have the wrong types instead of coercing them.
+
 ## 1.1.0
 
 - Add a `duplicates` command that lists contacts sharing the same phone digits.
